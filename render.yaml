@@ -25,6 +25,18 @@ services:
           property: connectionString
       - key: OPENAI_MODEL
         value: gpt-5.4-mini
+      - key: LANGSMITH_TRACING
+        value: "true"
+      - key: LANGSMITH_ENDPOINT
+        value: https://api.smith.langchain.com
+      - key: LANGSMITH_PROJECT
+        value: whatsapp-langchain-bot
+      - key: LANGSMITH_HIDE_INPUTS
+        value: "true"
+      - key: LANGSMITH_HIDE_OUTPUTS
+        value: "true"
+      - key: LANGSMITH_API_KEY
+        sync: false
       - key: WHATSAPP_API_VERSION
         value: v23.0
       - key: VERIFY_WEBHOOK_SIGNATURE

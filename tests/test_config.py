@@ -1,3 +1,5 @@
+import os
+
 from app.config import Settings
 
 
@@ -34,3 +36,42 @@ def test_example_placeholders_are_reported_as_missing() -> None:
         "WHATSAPP_VERIFY_TOKEN",
         "META_APP_SECRET",
     ]
+
+
+def test_langsmith_configuration_is_exported(monkeypatch) -> None:
+    for name in (
+        "LANGSMITH_TRACING",
+        "LANGSMITH_API_KEY",
+        "LANGSMITH_ENDPOINT",
+        "LANGSMITH_PROJECT",
+        "LANGSMITH_WORKSPACE_ID",
+        "LANGSMITH_HIDE_INPUTS",
+        "LANGSMITH_HIDE_OUTPUTS",
+    ):
+        monkeypatch.delenv(name, raising=False)
+
+    settings = Settings(
+        _env_file=None,
+        langsmith_tracing=True,
+        langsmith_api_key="test-langsmith-key",
+        langsmith_endpoint="https://example.langsmith.test",
+        langsmith_project="whatsapp-test",
+        langsmith_workspace_id="workspace-test",
+    )
+
+    assert settings.configure_langsmith_environment()
+    assert os.environ["LANGSMITH_TRACING"] == "true"
+    assert os.environ["LANGSMITH_API_KEY"] == "test-langsmith-key"
+    assert os.environ["LANGSMITH_ENDPOINT"] == "https://example.langsmith.test"
+    assert os.environ["LANGSMITH_PROJECT"] == "whatsapp-test"
+    assert os.environ["LANGSMITH_WORKSPACE_ID"] == "workspace-test"
+    assert os.environ["LANGSMITH_HIDE_INPUTS"] == "true"
+    assert os.environ["LANGSMITH_HIDE_OUTPUTS"] == "true"
+
+
+def test_langsmith_key_is_required_only_when_tracing_is_enabled() -> None:
+    disabled = Settings(_env_file=None, langsmith_tracing=False)
+    enabled = Settings(_env_file=None, langsmith_tracing=True, langsmith_api_key="")
+
+    assert "LANGSMITH_API_KEY" not in disabled.missing_configuration()
+    assert "LANGSMITH_API_KEY" in enabled.missing_configuration()

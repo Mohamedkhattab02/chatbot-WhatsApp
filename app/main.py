@@ -21,6 +21,7 @@ logger = logging.getLogger(__name__)
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
+    langsmith_enabled = settings.configure_langsmith_environment()
     logging.basicConfig(
         level=getattr(logging, settings.log_level.upper(), logging.INFO),
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
@@ -44,6 +45,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         logger.info("WhatsApp LangChain Bot is starting")
         logger.info("Environment: %s", settings.app_env)
         logger.info("OpenAI model: %s", settings.openai_model)
+        logger.info(
+            "LangSmith tracing: %s%s",
+            "enabled" if langsmith_enabled else "disabled",
+            (
+                f" (project={settings.langsmith_project})"
+                if langsmith_enabled
+                else ""
+            ),
+        )
         logger.info("WhatsApp Graph API: %s", settings.whatsapp_api_version)
         logger.info("WhatsApp Phone Number ID: %s", settings.whatsapp_phone_number_id)
         logger.info("Webhook endpoint: /webhook/whatsapp")

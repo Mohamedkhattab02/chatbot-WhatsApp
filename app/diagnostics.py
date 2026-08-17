@@ -4,6 +4,8 @@ import asyncio
 import sys
 
 import httpx
+from langchain_core.tracers.langchain import wait_for_all_tracers
+from langsmith import Client as LangSmithClient
 
 from app.bot import LangChainBot
 from app.config import get_settings
@@ -17,6 +19,7 @@ def show(status: str, message: str) -> None:
 
 async def run() -> int:
     settings = get_settings()
+    langsmith_enabled = settings.configure_langsmith_environment()
     failures = 0
 
     print("\nWhatsApp LangChain Bot - live diagnostics")
@@ -32,6 +35,15 @@ async def run() -> int:
     show("INFO", f"Phone Number ID: {settings.whatsapp_phone_number_id}")
     show("INFO", f"WABA ID: {settings.whatsapp_business_account_id}")
     show("INFO", f"Meta App ID: {settings.meta_app_id or 'not configured'}")
+    show(
+        "INFO",
+        "LangSmith tracing: "
+        + (
+            f"enabled (project={settings.langsmith_project})"
+            if langsmith_enabled
+            else "disabled"
+        ),
+    )
 
     store = ConversationStore(
         settings.database_url, settings.max_stored_messages_per_user
@@ -195,6 +207,23 @@ async def run() -> int:
         else:
             show("WARN", "META_APP_ID or META_APP_SECRET is missing")
 
+        if langsmith_enabled:
+            try:
+                langsmith_client = LangSmithClient(
+                    api_url=settings.langsmith_endpoint,
+                    api_key=settings.langsmith_api_key,
+                    workspace_id=settings.langsmith_workspace_id or None,
+                )
+
+                def check_langsmith() -> None:
+                    next(langsmith_client.list_projects(limit=1), None)
+
+                await asyncio.to_thread(check_langsmith)
+                show(" OK ", "LangSmith API key and endpoint")
+            except Exception as exc:
+                failures += 1
+                show("FAIL", f"LangSmith API: {type(exc).__name__}: {exc}")
+
         try:
             bot = LangChainBot(settings, store)
             chain = await bot._get_chain()
@@ -203,6 +232,9 @@ async def run() -> int:
             )
             if str(answer).strip():
                 show(" OK ", "OpenAI API and LangChain returned a response")
+                if langsmith_enabled:
+                    await asyncio.to_thread(wait_for_all_tracers)
+                    show(" OK ", "LangSmith trace queue flushed")
             else:
                 raise RuntimeError("empty response")
         except Exception as exc:

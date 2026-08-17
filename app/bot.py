@@ -76,7 +76,15 @@ class LangChainBot:
                 for role, content in stored_history
             ]
             answer = await chain.ainvoke(
-                {"history": history, "question": question}
+                {"history": history, "question": question},
+                config={
+                    "run_name": "whatsapp-answer",
+                    "tags": ["whatsapp", f"environment:{self.settings.app_env}"],
+                    "metadata": {
+                        "channel": "whatsapp",
+                        "environment": self.settings.app_env,
+                    },
+                },
             )
             answer = str(answer).strip()
             if not answer:
