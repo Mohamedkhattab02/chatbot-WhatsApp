@@ -1,0 +1,57 @@
+databases:
+  - name: whatsapp-bot-db
+    plan: free
+    databaseName: whatsapp_bot
+    user: whatsapp_bot
+
+services:
+  - type: web
+    name: whatsapp-langchain-bot
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.13
+      - key: APP_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: INFO
+      - key: DATABASE_URL
+        fromDatabase:
+          name: whatsapp-bot-db
+          property: connectionString
+      - key: OPENAI_MODEL
+        value: gpt-5.4-mini
+      - key: WHATSAPP_API_VERSION
+        value: v23.0
+      - key: VERIFY_WEBHOOK_SIGNATURE
+        value: "true"
+      - key: MARK_MESSAGES_AS_READ
+        value: "true"
+      - key: MAX_HISTORY_MESSAGES
+        value: "20"
+      - key: MAX_STORED_MESSAGES_PER_USER
+        value: "200"
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: WHATSAPP_ACCESS_TOKEN
+        sync: false
+      - key: WHATSAPP_PHONE_NUMBER_ID
+        sync: false
+      - key: WHATSAPP_BUSINESS_ACCOUNT_ID
+        sync: false
+      - key: WHATSAPP_VERIFY_TOKEN
+        sync: false
+      - key: META_APP_SECRET
+        sync: false
+      - key: META_APP_ID
+        sync: false
+      - key: SYSTEM_PROMPT
+        sync: false
+      - key: ALLOWED_PHONE_NUMBERS
+        sync: false
+      - key: CONTACT_EMAIL
+        sync: false
